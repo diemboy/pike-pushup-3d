@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PIKE 3D — Progresión a Paro de Mano</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-theme="dark">
+  <!-- Lienzo 3D a pantalla completa -->
+  <canvas id="scene-canvas" aria-label="Modelo 3D interactivo de Pike Push-Up"></canvas>
+
+  <!-- Barra superior flotante -->
+  <header class="top-bar glass">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <div class="brand-text">
+        <h1>PIKE 3D</h1>
+        <span>Guía de Paro de Mano</span>
+      </div>
+    </div>
+
+    <nav class="level-tabs" role="tablist" aria-label="Niveles de progresión">
+      <button class="tab-btn" data-level="0" role="tab" aria-selected="false">1. Pike Hold</button>
+      <button class="tab-btn active" data-level="1" role="tab" aria-selected="true">2. Pike Push-Up</button>
+      <button class="tab-btn" data-level="2" role="tab" aria-selected="false">3. Pies Elevados</button>
+      <button class="tab-btn" data-level="3" role="tab" aria-selected="false">4. Paro de Mano</button>
+      <button class="tab-btn" data-level="4" role="tab" aria-selected="false">5. Explorar 3D</button>
+    </nav>
+
+    <div class="top-actions">
+      <button id="toggle-guides" class="icon-pill active" title="Mostrar u ocultar guías biomecánicas 3D">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polygon points="12 3 3 19 21 19 12 3"></polygon>
+        </svg>
+        <span>Guías 3D</span>
+      </button>
+      <button id="toggle-theme" class="icon-btn" title="Cambiar tema claro / oscuro" aria-label="Cambiar tema">
+        <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="5"></circle>
+          <line x1="12" y1="1" x2="12" y2="3"></line>
+          <line x1="12" y1="21" x2="12" y2="23"></line>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+          <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+          <line x1="1" y1="12" x2="3" y2="12"></line>
+          <line x1="21" y1="12" x2="23" y2="12"></line>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+          <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Panel lateral de coaching contextual -->
+  <aside class="coach-panel glass" id="coach-panel">
+    <div class="coach-header">
+      <div>
+        <span class="coach-badge" id="coach-level-badge">Nivel 2 · Fundamental</span>
+        <h2 id="coach-title">Pike Push-Up</h2>
+      </div>
+      <button id="toggle-coach" class="icon-btn small" title="Ocultar / mostrar guía" aria-label="Colapsar guía">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <div class="coach-body" id="coach-body">
+      <div class="phase-row">
+        <span class="phase-pill" id="phase-name">Descenso en triángulo</span>
+        <span class="tempo-tag" id="coach-tempo">Tempo 3-1-1</span>
+      </div>
+
+      <div class="coach-block">
+        <h3>Clave técnica</h3>
+        <p id="coach-cue">Lleva los hombros y la cabeza hacia adelante, formando un triángulo con tus manos. Mantén los codos a 45°.</p>
+      </div>
+
+      <div class="coach-block warning">
+        <h3>Evita este error</h3>
+        <p id="coach-mistake">No bajes la cabeza entre las manos ni abras los codos a 90° hacia los lados.</p>
+      </div>
+
+      <div class="coach-meta">
+        <div>
+          <span class="meta-label">Respiración</span>
+          <span class="meta-value" id="coach-breath">Inhala al bajar, exhala al empujar</span>
+        </div>
+        <div>
+          <span class="meta-label">Objetivo</span>
+          <span class="meta-value" id="coach-goal">3 × 6–10 reps limpias</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Dock inferior de controles de animación y cámara -->
+  <footer class="bottom-dock glass" id="bottom-dock">
+    <div class="playback-group" id="playback-controls">
+      <button id="play-pause-btn" class="play-btn" title="Reproducir / Pausar (Espacio)" aria-label="Reproducir o pausar">
+        <svg id="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+          <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+        </svg>
+        <svg id="icon-play" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+          <polygon points="6 4 20 12 6 20 6 4"></polygon>
+        </svg>
+      </button>
+
+      <div class="scrubber-wrap">
+        <input
+          type="range"
+          id="phase-scrubber"
+          min="0"
+          max="1000"
+          value="0"
+          aria-label="Progreso del movimiento"
+        />
+        <div class="scrubber-labels">
+          <span>Inicio</span>
+          <span>Descenso</span>
+          <span>Fondo</span>
+          <span>Empuje</span>
+        </div>
+      </div>
+
+      <div class="speed-group" role="group" aria-label="Velocidad de reproducción">
+        <button class="speed-btn" data-speed="0.25">0.25x</button>
+        <button class="speed-btn" data-speed="0.5">0.5x</button>
+        <button class="speed-btn active" data-speed="1">1x</button>
+      </div>
+    </div>
+
+    <div class="roam-hints hidden" id="roam-hints">
+      <span class="key-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover</span>
+      <span class="key-hint"><kbd>Shift</kbd> Correr</span>
+      <span class="key-hint"><kbd>Espacio</kbd> Saltar</span>
+      <span class="key-hint"><kbd>R</kbd> Centrar</span>
+    </div>
+
+    <div class="divider" id="dock-divider"></div>
+
+    <div class="camera-group" id="camera-controls" role="group" aria-label="Vistas de cámara">
+      <button class="cam-btn active" data-cam="free">Libre</button>
+      <button class="cam-btn" data-cam="side">Lateral</button>
+      <button class="cam-btn" data-cam="front">Frontal</button>
+      <button class="cam-btn" data-cam="top">Superior</button>
+    </div>
+  </footer>
+
+  <!-- Librerías Three.js locales (compatibles con file:// y offline) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/OrbitControls.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/mannequin.js"></script>
+  <script src="js/guides.js"></script>
+  <script src="js/parkour.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
